@@ -62,8 +62,10 @@ export class WorkspaceAPI {
   finding(revision, version, finding) {
     return this.get("/api/workspace-finding", { revision, version, finding });
   }
-  postComment(revision, version, finding, body) {
-    return this.request("/workspace-comment", { revision, version, finding, body });
+  postComment(revision, version, finding, body, retryUnconfirmed = false) {
+    return this.request("/workspace-comment", {
+      revision, version, finding, body, ...(retryUnconfirmed ? { retry_unconfirmed: true } : {}),
+    });
   }
 }
 export class SaveQueue {

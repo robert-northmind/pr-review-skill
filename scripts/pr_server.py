@@ -30,10 +30,11 @@ import workspace_comments
 import workspace_report
 import workspace_progress
 import workspace_context
+import auto_post
 
 ASSETS = Path(__file__).resolve().parent.parent / 'assets'
 MUTATIONS = {'/ai-config','/triage-config','/triage-feedback','/triage-run','/triage-reestimate','/artifact-opened','/queue','/refresh-queue','/recover-reviews','/refresh-reporting','/refresh','/hide','/unhide','/snooze','/unsnooze','/set-config',
-             '/add-repo','/remove-repo','/add-host-repo','/remove-host-repo','/set-app-note','/regenerate-review','/regenerate-explainer','/copy-prompt','/review-cancel','/review-message','/workspace-save','/workspace-chat','/workspace-chat-cancel','/workspace-comment'}
+             '/add-repo','/remove-repo','/add-host-repo','/remove-host-repo','/set-app-note','/regenerate-review','/regenerate-explainer','/copy-prompt','/review-cancel','/review-message','/workspace-save','/workspace-chat','/workspace-chat-cancel','/workspace-comment','/posting-policy','/check-findings'}
 
 
 class Server(ThreadingHTTPServer):
@@ -185,6 +186,8 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(200, ai_settings.selected('chat'))
                 elif parsed.path == '/api/workspace-review':
                     self._send(200,workspace.review(url,query.get('head',[''])[0]))
+                elif parsed.path == '/api/workspace-findings':
+                    self._send(200,workspace.findings(url,rev,query.get('version',[''])[0]))
                 elif parsed.path == '/api/workspace-finding':
                     self._send(200,workspace.finding(url,rev,query.get('version',[''])[0],query.get('finding',[''])[0]))
                 elif parsed.path == '/workspace-report':
@@ -202,10 +205,16 @@ class Handler(BaseHTTPRequestHandler):
             elif parsed.path in ('/assets/ai-settings.js','/assets/ai-settings.css','/assets/dashboard.css','/assets/dashboard.js','/assets/reporting.js','/assets/theme.js','/assets/queue.js','/assets/triage.js','/assets/live-review.js'):
                 path=ASSETS/Path(parsed.path).name
                 self._send(200,path.read_bytes(),'text/css' if path.suffix=='.css' else 'text/javascript')
-            elif parsed.path in ('/api/state','/api/reporting','/status','/api/review','/api/review-events'):
+            elif parsed.path in ('/api/state','/api/reporting','/status','/api/review','/api/review-events','/api/auto-post','/api/finding-check'):
                 if self.headers.get('Sec-Fetch-Site') == 'cross-site' or (self.headers.get('Origin') and not self._valid_origin()):
                     self._error(403,'Dashboard state is only available from this origin.'); return
-                if parsed.path in ('/api/review', '/api/review-events'):
+                if parsed.path == '/api/finding-check':
+                    self._send(200, auto_post.check_status((parse_qs(parsed.query).get('url') or [''])[0]))
+                elif parsed.path == '/api/auto-post':
+                    run_id = (parse_qs(parsed.query).get('run_id') or [''])[0]
+                    tracker.run_dir(run_id)  # Validates the ID.
+                    self._send(200, {'run_id': run_id, 'auto_post': auto_post.summary(run_id)})
+                elif parsed.path in ('/api/review', '/api/review-events'):
                     run_id = (parse_qs(parsed.query).get('run_id') or [''])[0]
                     if parsed.path == '/api/review-events':
                         self._review_events(run_id)
@@ -250,6 +259,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200,workspace_chat.cancel(str(data.get('url','')),data.get('thread_id'))); return
             if path == '/workspace-comment':
                 self._send(200,workspace.post_finding(str(data.get('url','')), data)); return
+            if path == '/check-findings':
+                self._send(202, auto_post.start_check(str(data.get('url', '')))); return
             if path == '/review-cancel':
                 self._send(200, reviews.cancel(str(data.get('run_id', '')))); return
             if path == '/review-message':
@@ -301,7 +312,8 @@ class Handler(BaseHTTPRequestHandler):
                 result=runtime.start_launch(str(data.get('url','')),
                     'review' if path.endswith('review') else 'explainer', retry=data.get('retry') is True,
                     guidance=data.get('guidance', ''), mode=str(data.get('mode') or 'full'),
-                    workspace_context=data.get('workspace_context'), deep_explanation=data.get('deep_explanation') is True)
+                    workspace_context=data.get('workspace_context'), deep_explanation=data.get('deep_explanation') is True,
+                    auto_post=False if data.get('auto_post') is False else None)
                 self._send(202,result); return
             if path in ('/snooze', '/unsnooze'):
                 if path == '/snooze' and data.get('days') is None:
@@ -318,6 +330,11 @@ class Handler(BaseHTTPRequestHandler):
                 dashboard.add_host_execution_repo(str(data.get('repo','')))
             elif path == '/remove-host-repo':
                 dashboard.remove_host_execution_repo(str(data.get('repo','')))
+            elif path == '/posting-policy':
+                if not isinstance(data.get('enabled'), bool):
+                    raise ValueError('Choose whether to add or remove the repository.')
+                self._send(200, {'ok': True, 'repo': dashboard.set_posting_repo(str(data.get('setting', '')),
+                           str(data.get('repo', '')), data['enabled'])}); return
             elif path == '/set-app-note':
                 dashboard.set_app_run_note(str(data.get('repo','')), str(data.get('note','')))
             else:
@@ -336,6 +353,7 @@ def main():
         tracker.atomic_write(status,{'status':'failed','message':'The server restarted during refresh. Retry the GitHub refresh.'})
     server=Server((dashboard.SERVER_HOST,args.port))
     ai_cost.start_backfill()
+    auto_post.start_watcher()
     print(f'PR dashboard ready at http://127.0.0.1:{args.port}/',flush=True)
     try:
         server.serve_forever()

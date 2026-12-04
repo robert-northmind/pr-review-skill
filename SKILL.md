@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: Review a GitHub pull request locally and produce one HTML review report with a colleague-style change explanation, verified findings, copyable comments, and validation evidence. Also tracks review runs and maintains the local PR inbox dashboard.
+description: Review a GitHub pull request locally and produce one HTML review report with a colleague-style change explanation, verified findings, copyable comments, and validation evidence. Also tracks review runs and maintains the local PR inbox dashboard. Use it as well to control that dashboard from an agent chat - list the inbox or My reviews (in progress, back to me, up next, waiting), start or follow an AI review, hide PRs or a whole repository, read a report's findings and post them, and change per-repository posting settings.
 ---
 
 # PR Review
@@ -64,7 +64,10 @@ the tracking reference for the optional progress flags.
   mutate a PR. The trusted local workspace may publish only the already-rendered
   finding draft after a separate, explicit user confirmation; artifact links may
   open that workspace but do not receive dashboard API access. It must revalidate
-  the pinned revision and target first.
+  the pinned revision and target first. The one automatic exception is the
+  dashboard's own auto-post for repositories the user listed in Settings: it posts
+  only drafts that separate Codex and Claude Opus 5.5 checks both accept, through
+  the same revalidated path (see [Agent control](references/agent-control.md)).
 - Store no credentials, tokens, environment variables, PR source, or sensitive
   command output in either registry.
 
@@ -521,3 +524,13 @@ that a change is safe to approve.
 
 Read [references/dashboard.md](references/dashboard.md) when operating or
 changing the dashboard, its configuration, or its AI provider runtimes.
+
+### Controlling the dashboard from an agent
+
+When the user asks from an agent chat to list PRs, start or follow an AI review,
+hide PRs, read or post a report's findings, or change posting settings, use
+`scripts/prq.py` against the running dashboard and read
+[Agent control](references/agent-control.md) first. Do not run the review
+workflow yourself for "review this PR" in that context: `prq.py review` starts the
+dashboard's normal AI review. Post a finding only when the user asks for that
+finding (or all of them) to be posted.

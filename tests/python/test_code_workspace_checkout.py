@@ -67,6 +67,9 @@ class Checkout(unittest.TestCase):
         self.assertIn('permissions.pr_review_chat.network.enabled=false',chat_options)
         self.assertIn('shell_environment_policy.inherit="core"',chat_options)
         self.assertIn('features.shell_tool=false',codex_runtime.restricted_overrides())
+        offline=codex_runtime.chat_overrides('/work/checkout',offline=True)
+        self.assertIn('web_search="disabled"',offline)
+        self.assertNotIn('web_search="live"',offline)
 
     def test_chat_reads_only_safe_absolute_paths(self):
         rules=codex_runtime.read_scope('/work/checkout',['/', 'relative/x', '/runs/../etc', '/runs/*', '/a\nb', None, '/runs/r"1/'])

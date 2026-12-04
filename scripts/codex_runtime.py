@@ -43,10 +43,11 @@ def read_scope(cwd, readable=()):
     return rules
 
 
-def chat_overrides(cwd, readable=()):
+def chat_overrides(cwd, readable=(), offline=False):
     # Live web search, as in the Claude chat. It is a hosted tool outside the
     # sandbox; the read scope below limits what a query or URL could carry.
-    overrides = restricted_overrides(web_search='live')
+    # Offline chats (finding verification before posting) have no web tools.
+    overrides = restricted_overrides(web_search='disabled' if offline else 'live')
     replaced = ('features.shell_tool=', 'features.unified_exec=', 'history.persistence=')
     table = ', '.join(f'{json.dumps(path)}={json.dumps(access)}' for path, access in read_scope(cwd, readable).items())
     return tuple(value for value in overrides if not value.startswith(replaced)) + (
