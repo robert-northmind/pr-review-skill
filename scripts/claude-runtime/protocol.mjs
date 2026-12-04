@@ -11,6 +11,8 @@ export function readRules(readable) {
 }
 export function buildOptions(request) {
   const review=request.mode==='review';
+  // Offline chats (finding verification before posting) get no web tools.
+  const web=request.context?.offline===true?[]:['WebSearch','WebFetch'];
   return {
     cwd:request.cwd,pathToClaudeCodeExecutable:request.binary,
     env:{...process.env}, // Normal HOME/keychain/CLAUDE_CONFIG_DIR, like T3.
@@ -22,9 +24,9 @@ export function buildOptions(request) {
     includePartialMessages:true,
     permissionMode:review?'auto':'dontAsk',
     ...(review?{}:{
-      tools:['Read','Glob','Grep','WebSearch','WebFetch'],
-      allowedTools:[...readRules(request.context?.readable),'WebSearch','WebFetch','mcp__review-reads__git_read','mcp__review-reads__github_read'],
-      disallowedTools:['Bash','Edit','Write','NotebookEdit','Agent','Skill'],
+      tools:['Read','Glob','Grep',...web],
+      allowedTools:[...readRules(request.context?.readable),...web,'mcp__review-reads__git_read','mcp__review-reads__github_read'],
+      disallowedTools:['Bash','Edit','Write','NotebookEdit','Agent','Skill',...(web.length?[]:['WebSearch','WebFetch'])],
       settings:{disableAllHooks:true},strictMcpConfig:true,
     }),
   };

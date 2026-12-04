@@ -5,6 +5,13 @@ request gets its own section, and the pull request shows when it merged. Older
 sections also carry their merge day. Changes that went to `main` without a pull
 request are grouped by day.
 
+## #43 · Control the dashboard from an agent and post checked findings automatically
+
+- `scripts/prq.py` drives the dashboard from an agent chat such as T3 Code: list the inbox or My reviews (back to me, in progress, up next, waiting), start and follow AI reviews, hide PRs or a whole repository, move PRs in My reviews, read a report's findings and post them.
+- Settings, Repositories has **Post findings automatically**: when a review of a listed repository completes, Codex and Claude Opus 5.5 each check every draft comment, and the ones both accept are posted as written. The rest are held for you with their reasons.
+- Settings, Repositories has **Comments without the on-behalf footer**, applied whenever a comment is posted, including older reports.
+- A finding is posted at most once per report, and a post that timed out is not repeated until you check the PR.
+
 ## #42 · Trace lifecycle states and cross-boundary paths in reviews
 
 - Reviews follow each timer, async callback and lifecycle hook through the states it can run in, such as hidden or backgrounded, and check documented behavior in each of them.

@@ -314,13 +314,14 @@ chat.worker(sys.argv[1],sys.argv[2])
     def test_posting_a_finding_checks_the_live_pull_request_first(self):
         self.finding_report('finding-live-run', 'Keep the guard')
         request = {'revision': REV, 'version': 'v1', 'finding': 'finding-1', 'body': 'Keep the guard.'}
-        cases = [({'state': 'open', 'head': {'sha': HEAD}}, None),
-                 ({'state': 'open', 'head': {'sha': 'e' * 40}}, 'new commits'),
+        # The successful post runs last: a posted finding is never posted again.
+        cases = [({'state': 'open', 'head': {'sha': 'e' * 40}}, 'new commits'),
                  ({'state': 'closed', 'head': {'sha': HEAD}}, 'no longer open'),
                  ({'state': 'open'}, 'invalid pull request data'),
                  ({'state': 'open', 'head': {'sha': 'not-a-sha'}}, 'invalid pull request data'),
                  ([], 'invalid pull request data'),
-                 (ValueError('GitHub could not read this PR or file.'), 'could not read')]
+                 (ValueError('GitHub could not read this PR or file.'), 'could not read'),
+                 ({'state': 'open', 'head': {'sha': HEAD}}, None)]
         for live, error in cases:
             with self.subTest(error=error), patch.object(code_workspace, 'review', return_value={
                     'artifact': {'run_id': 'finding-live-run', 'head_sha': HEAD, 'version': 'v1'}}), \
@@ -343,7 +344,8 @@ chat.worker(sys.argv[1],sys.argv[2])
                  (b'warning: retrying\ngh: Validation Failed (HTTP 422)\nline outside the diff\n', 'rejected this comment'),
                  ('gh: Validation Failed (HTTP 422)\n', 'rejected this comment'),
                  (b'gh: Not Found (HTTP 404)\n', 'Check access and gh authentication'),
-                 (b'private-marker (HTTP 422)\n', 'Check access and gh authentication')]
+                 # Output that isn't gh's own HTTP error doesn't prove nothing was posted.
+                 (b'private-marker (HTTP 422)\n', 'may have been posted')]
         for stderr, message in cases:
             failed = subprocess.CompletedProcess([], 1, stdout=body, stderr=stderr)
             with self.subTest(stderr=stderr), patch.object(comments.subprocess, 'run', return_value=failed), \

@@ -21,7 +21,7 @@ DECLINED = {'item/permissions/requestApproval': {'permissions': {}}, 'item/tool/
 def chat_client(request, handler):
     from openai_codex.client import CodexClient, CodexConfig
     from codex_runtime import chat_overrides
-    overrides = chat_overrides(request.cwd, request.context.get('readable') or ())
+    overrides = chat_overrides(request.cwd, request.context.get('readable') or (), offline=request.context.get('offline') is True)
     return CodexClient(CodexConfig(cwd=request.cwd, config_overrides=overrides, client_name='pr_review_dashboard',
                                    client_title='PR review assistant'), approval_handler=handler)
 

@@ -136,12 +136,19 @@ def _repository_path(value):
     return value
 
 
+class PostUnconfirmed(ValueError):
+    """GitHub may have accepted the write even though no answer arrived."""
+
+
 def _gh_post(args, kind):
     try:
         result = subprocess.run([dashboard.gh_executable(), 'api', *args],
                                 capture_output=True, timeout=60)
-    except (OSError, subprocess.TimeoutExpired) as error:
-        raise ValueError('GitHub is unavailable or timed out. Check gh authentication and retry.') from error
+    except subprocess.TimeoutExpired as error:
+        raise PostUnconfirmed(f'GitHub did not answer in time; the {kind} may have been posted. '
+                              'Check the pull request before posting it again.') from error
+    except OSError as error:
+        raise ValueError('GitHub is unavailable. Check gh authentication and retry.') from error
     if result.returncode:
         # Do not echo GitHub CLI output: it can contain repository text or credential-shaped data.
         # gh reports HTTP errors on stderr as "gh: <message> (HTTP <status>)".
@@ -149,7 +156,11 @@ def _gh_post(args, kind):
         if re.search(r'^gh: .*\(HTTP 422\)$', stderr, re.MULTILINE):
             raise ValueError(f'GitHub rejected this {kind}. Check its target and text; '
                              'an inline comment must be on a line in the pull request diff.')
-        raise ValueError(f'GitHub could not post this {kind}. Check access and gh authentication.')
+        if re.search(r'^gh: .*\(HTTP 4[0-9][0-9]\)$', stderr, re.MULTILINE):
+            raise ValueError(f'GitHub could not post this {kind}. Check access and gh authentication.')
+        # A server error or a lost connection does not prove the comment was not created.
+        raise PostUnconfirmed(f'GitHub did not confirm the {kind}; it may have been posted. '
+                              'Check the pull request before posting it again.')
     try:
         value = json.loads(result.stdout) if result.stdout else {}
     except (ValueError, UnicodeError):

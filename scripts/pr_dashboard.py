@@ -101,7 +101,8 @@ def save_dashboard(data: dict[str, Any]) -> None:
 
 
 AGENTS = ("claude", "codex")
-DEFAULT_CONFIG = {"agent": "claude", "model": "", "effort": "", "watched_repos": [], "host_execution_repos": []}
+DEFAULT_CONFIG = {"agent": "claude", "model": "", "effort": "", "watched_repos": [], "host_execution_repos": [],
+                  "auto_post_repos": [], "no_footer_repos": []}
 REPO_PATTERN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?/[A-Za-z0-9._-]+$")
 
 
@@ -114,6 +115,8 @@ def load_config() -> dict[str, Any]:
     merged = {**DEFAULT_CONFIG, **stored}
     merged["watched_repos"] = list(stored.get("watched_repos", []))
     merged["host_execution_repos"] = list(stored.get("host_execution_repos", []))
+    for key in POSTING_LISTS:
+        merged[key] = [str(item) for item in stored.get(key, []) if isinstance(item, str)]
     notes = stored.get("app_run_notes")
     merged["app_run_notes"] = {str(k): str(v) for k, v in notes.items()} if isinstance(notes, dict) else {}
     profiles = {agent: {"model": "", "effort": ""} for agent in AGENTS}
@@ -206,6 +209,38 @@ def remove_host_execution_repo(repo: str) -> str:
     if remaining != config["host_execution_repos"]:
         config["host_execution_repos"] = remaining
         tracker.atomic_write(config_path(), config)
+    return canonical
+
+
+# Per-repository posting policy. auto_post_repos: exact owner/repo where verified
+# findings are posted when a review finishes. no_footer_repos: owner/repo or owner/*
+# whose comments leave out the on-behalf footer (it is on everywhere else).
+POSTING_LISTS = {"auto_post_repos": False, "no_footer_repos": True}
+
+
+def repo_matches(patterns, repo: str) -> bool:
+    repo = repo.lower()
+    owner = repo.split("/")[0]
+    return any(p.lower() == repo or p.lower() == owner + "/*" for p in patterns)
+
+
+def auto_post_enabled(repo: str) -> bool:
+    return repo.lower() in {item.lower() for item in load_config()["auto_post_repos"]}
+
+
+def footer_enabled(repo: str) -> bool:
+    return not repo_matches(load_config()["no_footer_repos"], repo)
+
+
+@serialized
+def set_posting_repo(setting: str, repo: str, enabled: bool) -> str:
+    if setting not in POSTING_LISTS:
+        raise DashboardError(f"Unknown posting setting: {setting!r}")
+    canonical = normalize_host_pattern(repo) if POSTING_LISTS[setting] else normalize_repo(repo)
+    config = load_config()
+    remaining = [item for item in config[setting] if item.lower() != canonical.lower()]
+    config[setting] = remaining + ([canonical] if enabled else [])
+    tracker.atomic_write(config_path(), config)
     return canonical
 
 

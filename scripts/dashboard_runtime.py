@@ -11,6 +11,7 @@ import pr_review_tracker as tracker
 import dashboard_queue as queue
 import dashboard_reviews as reviews
 import ai_cost
+import auto_post as auto_posting
 import ai_settings
 import review_update
 import review_verdict
@@ -162,7 +163,7 @@ def summarize_run(run, checked_sha=''):
         'progress': reviews.progress(run, status) if job else None, 'cost': ai_cost.for_run(run['run_id']) if job else None,
         'message': job.get('message', '') or launch.get('message', '') or run.get('control', {}).get('message', ''),
         'tasks': [{'name': t['task'], 'status': t['status'], 'message': t.get('message', '')} for t in run.get('tasks', [])],
-        'artifacts': collect_artifacts([run], checked_sha)}
+        'artifacts': collect_artifacts([run], checked_sha), 'auto_post': auto_posting.summary(run['run_id'])}
 
 
 def snapshot():
@@ -268,7 +269,7 @@ def previous_review(canonical, entry, mode):
     return prior, check
 
 
-def start_launch(url, kind, retry=False, guidance='', mode='full', workspace_context=None, deep_explanation=False):
+def start_launch(url, kind, retry=False, guidance='', mode='full', workspace_context=None, deep_explanation=False, auto_post=None):
     canonical, *_ = tracker.canonical_pr_url(url)
     guidance = review_guidance(guidance)
     if deep_explanation:
@@ -293,7 +294,8 @@ def start_launch(url, kind, retry=False, guidance='', mode='full', workspace_con
         active = active_runs(canonical, runs)
         if active and not retry:
             return {'run_id': active[0]['run_id'], 'existing': True,
-                    'transport': summarize_run(active[0])['transport']}
+                    'transport': summarize_run(active[0])['transport'],
+                    'auto_post': tracker.read_json(launch_path(active[0]['run_id']), required=False).get('auto_post') is True}
         if mode == 'update' and (not prior or prior['head'] == entry.get('head_sha')):
             raise dashboard.DashboardError('The PR changed while checking it. Try again.')
         private_context_prompt, private_context_meta = selected_workspace_context.build(
@@ -312,6 +314,11 @@ def start_launch(url, kind, retry=False, guidance='', mode='full', workspace_con
         meta = {'kind':kind, 'mode':mode, 'agent':config['provider'], 'transport':transport, 'created_at':tracker.utc_now(), 'message':''}
         if guidance:
             meta['guidance'] = guidance
+        if auto_post is not False and auto_posting.eligible(canonical):
+            # Fixed at launch, so enabling a repository never posts older reviews; the account
+            # is pinned too, so comments never go out under another gh login switched to later.
+            meta['auto_post'] = True
+            meta['auto_post_login'] = dashboard.current_login()
         if private_context_meta:
             meta['workspace_context'] = private_context_meta
         if prior:

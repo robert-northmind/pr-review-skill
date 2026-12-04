@@ -156,6 +156,24 @@ class DashboardLaunch(unittest.TestCase):
             self.assertNotIn('Check timeout cleanup',json.dumps(meta))
         finally:fixture.tearDown()
 
+    def test_auto_post_is_decided_when_the_review_launches(self):
+        from test_dashboard import Isolated, URL
+        import dashboard_runtime as runtime
+        fixture=Isolated();fixture.setUp()
+        try:
+            def launch_meta(**options):
+                with patch.object(runtime.reviews,'start') as launch:
+                    runtime.start_launch(URL,'review',retry=True,**options)
+                return json.loads(runtime.launch_path(launch.call_args.args[0]).read_text())
+            self.assertNotIn('auto_post',launch_meta())
+            dashboard.set_posting_repo('auto_post_repos','example/repo',True)
+            with patch.object(dashboard,'current_login',return_value='robert'):
+                meta=launch_meta()
+            self.assertIs(meta['auto_post'],True)
+            self.assertEqual(meta['auto_post_login'],'robert')
+            self.assertNotIn('auto_post',launch_meta(auto_post=False))
+        finally:fixture.tearDown()
+
     def test_guidance_steers_prompt_and_is_recorded_with_the_run(self):
         from test_dashboard import Isolated, URL
         import dashboard_runtime as runtime

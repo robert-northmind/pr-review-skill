@@ -100,6 +100,18 @@ authoritative if anything conflicts.
 '''
 
 
+def footer_wanted(pr_url):
+    """Settings can leave the on-behalf footer out for some repositories."""
+    if not pr_url:
+        return True
+    import pr_dashboard as dashboard
+    try:
+        _, owner, repository, _ = tracker.canonical_pr_url(pr_url)
+    except tracker.TrackerError:
+        return True
+    return dashboard.footer_enabled(f'{owner}/{repository}')
+
+
 def person_name():
     """First name from git config, used in the draft comments' on-behalf footer."""
     try:
@@ -109,9 +121,9 @@ def person_name():
     return name[0] if name else ''
 
 
-def attribution_note(job):
+def attribution_note(job, pr_url=''):
     tool, person = TOOLS.get((job or {}).get('provider', '')), person_name()
-    if not tool or not person:
+    if not tool or not person or not footer_wanted(pr_url):
         return ''
     model = job.get('model', '')
     value = json.dumps({'tool': tool, 'model': model or 'YOUR_MODEL_ID', 'person': person})
@@ -178,13 +190,13 @@ def review_prompt(run_id, prompt, job=None, style=None):
     cli = shlex.join([sys.executable, str(SKILL / 'scripts/pr_review_tracker.py')])
     root = tracker.tracker_root()
     style = style if style is not None else style_skill_for_job(job)
+    pr_url = (job or {}).get('pr_url', '')
+    if not pr_url:
+        try:
+            pr_url = tracker.read_json(tracker.run_dir(run_id) / 'run.json').get('pr_url', '')
+        except tracker.TrackerError:
+            pass
     if not any(line in ('Reader familiarity: familiar', 'Reader familiarity: new') for line in prompt.splitlines()):
-        pr_url = (job or {}).get('pr_url', '')
-        if not pr_url:
-            try:
-                pr_url = tracker.read_json(tracker.run_dir(run_id) / 'run.json').get('pr_url', '')
-            except tracker.TrackerError:
-                pass
         prompt += '\n\n' + familiarity_prompt(pr_url)
     return f'''{prompt}
 
@@ -221,7 +233,7 @@ outside the sandbox; fix any errors and rerun it.{app_run_prompt(run_id, cli)}
 The existing review.html remains the final deliverable. Register it and finish
 all task states.{style_guidance(style)}
 Do not publish anything to GitHub.
-{attribution_note(job)}'''
+{attribution_note(job, pr_url)}'''
 
 
 WRAP_UP_PROMPT = '''The person who requested this review asked you to wrap up now.

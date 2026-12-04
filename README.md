@@ -11,7 +11,8 @@ directly from an AI coding agent, without the dashboard.
 The app runs on your machine: a Python server with plain HTML, CSS and JavaScript.
 No frontend build or database service is required. GitHub operations are read-only by
 default; an explicit confirmation on a finding in the workspace can post its
-prepared comment or reply, while the dashboard still does not approve or merge PRs.
+prepared comment or reply, and repositories you opt in can post checked findings
+automatically. The dashboard does not approve or merge PRs.
 
 [Features](#what-it-does) · [Screenshots](#screenshots) ·
 [Install and run](#install-and-run) · [First review](#run-your-first-review) ·
@@ -29,7 +30,9 @@ prepared comment or reply, while the dashboard still does not approve or merge P
 | **Code workspace** | Read unified or side-by-side diffs, expand context, open full files and track viewed files. Inspect inline GitHub threads and the PR conversation; ask AI about a specific finding or explicitly post its prepared draft. Standalone artifact findings link into the same trusted actions. |
 | **Code chat** | Ask about selected lines, comments or review findings, investigate the pinned revision and draft replies. Conversations persist with their original provider, model and revision. |
 | **Reporting** | Explore daily and weekly review/merge activity, completed-week comparisons and workday trends with time-off exclusions, plus estimated AI review cost for the last 30 days. |
-| **Settings** | Choose providers, models and reasoning independently for Triage, AI review and Chat. Configure watched repositories, repositories trusted to run blocked checks and apps outside the sandbox, how to run each repository's app, and light, dark or system appearance. |
+| **Automatic posting** | For repositories you choose, post a finished review's findings when Codex and Claude Opus 5.5 both accept the exact comment; everything else is held for you with their reasons. Choose per repository whether comments carry the on-behalf footer. |
+| **Agent control** | Drive the dashboard from an agent chat such as T3 Code with `scripts/prq.py`: list the inbox or My reviews, start and follow AI reviews, hide PRs or whole repositories, read findings and post them. |
+| **Settings** | Choose providers, models and reasoning independently for Triage, AI review and Chat. Configure watched repositories, repositories trusted to run blocked checks and apps outside the sandbox, how to run each repository's app, automatic posting and the on-behalf footer per repository, and light, dark or system appearance. |
 
 AI reviews cover the full diff through correctness, contracts and security lenses,
 verify candidate findings, and record what was actually checked. The result is
@@ -271,6 +274,7 @@ four complete weeks plus the current week.
 |---|---|
 | [Authentication](docs/authentication.md) | GitHub CLI, Codex, Claude Code, API triage and connection troubleshooting. |
 | [Using the dashboard](docs/usage.md) | Review reports, queue transitions, reminders, reporting, code chat and privacy. |
+| [Agent control](references/agent-control.md) | `prq.py` commands, posting from an agent and automatic posting. |
 | [Review workflow](SKILL.md) | Agent instructions, full-diff coverage, finding verification and sandboxed checks. |
 | [Dashboard reference](references/dashboard.md) | Configuration, background services, providers and operational details. |
 | [Code workspace](references/code-workspace.md) | Diff behavior, GitHub comments, persistent chat and current limits. |

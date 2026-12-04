@@ -80,7 +80,7 @@ def manifest(url, progress=None):
     if cache.exists():
         touch(cache)
         result = tracker.read_json(cache)
-        result.update(title=pr['title'], author=pr['user']['login'], prState=pr['state'])
+        result.update(title=pr['title'], author=pr['user']['login'], prState=pr['state'], baseBranch=pr['base'].get('ref'))
         report('Restoring your review state', 2, 3)
         return result
     if pr['changed_files'] > 3000:
@@ -99,7 +99,7 @@ def manifest(url, progress=None):
         tree_data = api(f'repos/{repo}/git/trees/{sha}?recursive=1')
         trees[side] = {item['path']: item for item in tree_data['tree']}
     result = {'url': url, 'repository': repo, 'number': number, 'title': pr['title'],
-              'author': pr['user']['login'], 'prState': pr['state'], 'base': base, 'head': head,
+              'author': pr['user']['login'], 'prState': pr['state'], 'baseBranch': pr['base'].get('ref'), 'base': base, 'head': head,
               'revision': rev, 'files': []}
     for file in files:
         item = {k: file.get(k) for k in ('status', 'additions', 'deletions', 'patch', 'sha')}

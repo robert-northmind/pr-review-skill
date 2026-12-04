@@ -695,7 +695,15 @@ import { installChatResize } from "./chat-resize.mjs";
     submit.disabled = true;
     try {
       await saver.flush();
-      await api.postComment(data.revision, pendingPost.preview.version, pendingPost.id, $("post-comment").value);
+      const send = retry => api.postComment(data.revision, pendingPost.preview.version, pendingPost.id, $("post-comment").value, retry);
+      try {
+        await send(false);
+      } catch (error) {
+        // An earlier post may have reached GitHub without an answer; only retry once the user has checked.
+        if (!/was not confirmed/.test(error.message) ||
+            !window.confirm("GitHub never confirmed an earlier post of this finding. Check the pull request first. Post it again?")) throw error;
+        await send(true);
+      }
       $("post-dialog").close();
       pendingPost = null;
       notify("Posted the review comment to GitHub.");
