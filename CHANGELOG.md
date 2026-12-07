@@ -5,7 +5,7 @@ request gets its own section, and the pull request shows when it merged. Older
 sections also carry their merge day. Changes that went to `main` without a pull
 request are grouped by day.
 
-## 2026-12-07 · no pull request
+## #46 · Refuse iOS app runs that launch the app with its console attached
 
 - Fixed: an iOS app run that launches the app with its console attached (`simctl launch --console` or `--console-pty`) is refused at once with the command to use instead. Before, it waited for the app to exit and held the simulator until the run timed out.
 
