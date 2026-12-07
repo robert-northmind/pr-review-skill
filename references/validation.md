@@ -277,8 +277,10 @@ simulator at a time. The helper takes a machine-wide slot from
 `scripts/device_slots.py` before starting anything and gives it back when the
 script ends, fails or times out. It grants a slot only when that kind has
 room, no review is ahead in line, and the Mac has enough free memory and CPU
-headroom; emulators and simulators you started yourself count too. Waiting is
-reported in the review's activity, naming who holds the device. Defaults:
+headroom. Emulators and simulators started outside the reviews don't take a
+slot; they count through the memory and load checks, and a refusal names them
+(a paired watch is not a second simulator). Waiting is reported in the
+review's activity, naming who holds the device. Defaults:
 2 browsers, 1 emulator or simulator in total, at least 25% free memory and a
 load under 1.25 per core for devices; `app_run_limits` in
 `dashboard_config.json` overrides them.
