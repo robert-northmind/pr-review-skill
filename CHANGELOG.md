@@ -5,6 +5,11 @@ request gets its own section, and the pull request shows when it merged. Older
 sections also carry their merge day. Changes that went to `main` without a pull
 request are grouped by day.
 
+## #45 · Draw data bugs as the data, and stop outside devices from blocking app runs
+
+- Explanations draw size, truncation and buffer bugs as the data itself: a proportional strip with the limit at its true position and the lost part hatched. Measured values replace illustrative ones once a review has them, and before/after step lists quote the real log line at the failing step.
+- Fixed: a simulator or emulator left booted outside the reviews, such as an agent's device or a paired watch, no longer blocks every review's app run until it is shut down. It still counts toward the free memory and load checks, and the waiting reason names it.
+
 ## #43 · Control the dashboard from an agent and post checked findings automatically
 
 - `scripts/prq.py` drives the dashboard from an agent chat such as T3 Code: list the inbox or My reviews (back to me, in progress, up next, waiting), start and follow AI reviews, hide PRs or a whole repository, move PRs in My reviews, read a report's findings and post them.

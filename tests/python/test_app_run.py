@@ -60,11 +60,28 @@ class DeviceSlots(Isolated):
         self.assertIn('ahead in line', ds.try_acquire('browser', 'run-d', 'd', later_pid, 'w4')[1])
         self.assertTrue(ds.try_acquire('browser', 'run-c', 'c', late_pid, 'w3')[0])
 
-    def test_devices_started_outside_reviews_count(self):
-        self.snapshot.return_value['running']['android-emulator'] = 1
-        lease, reason, _ = ds.try_acquire('android-emulator', 'run-a', 'a', self.other_review(), 'w1')
-        self.assertIsNone(lease)
+    def test_devices_started_outside_reviews_do_not_take_a_slot(self):
+        # A simulator another tool left booted for days must not block reviews.
+        self.snapshot.return_value['running'].update({'android-emulator': 1, 'ios-simulator': 1})
+        self.snapshot.return_value['simulators'] = ['Agent iPhone']
+        lease, reason, _ = ds.try_acquire('ios-simulator', 'run-a', 'a', self.other_review(), 'w1')
+        self.assertTrue(lease, reason)
+
+    def test_busy_machine_names_devices_started_outside_reviews(self):
+        self.snapshot.return_value.update(free_memory_percent=12, simulators=['Agent iPhone'])
+        self.snapshot.return_value['running']['ios-simulator'] = 1
+        reason = ds.try_acquire('ios-simulator', 'run-a', 'a', self.other_review(), 'w1')[1]
+        self.assertIn('memory free', reason)
+        self.assertIn('Agent iPhone', reason)
         self.assertIn('outside the reviews', reason)
+
+    def test_paired_watch_is_not_a_second_simulator(self):
+        booted = {'devices': {
+            'com.apple.CoreSimulator.SimRuntime.iOS-27-2': [
+                {'name': 'Agent iPhone', 'state': 'Booted'}, {'name': 'Idle iPhone', 'state': 'Shutdown'}],
+            'com.apple.CoreSimulator.SimRuntime.watchOS-27-0': [{'name': 'Agent Watch', 'state': 'Booted'}]}}
+        with patch.object(ds, 'output', return_value=json.dumps(booted)):
+            self.assertEqual(ds.booted_simulators(), ['Agent iPhone'])
 
     def test_low_memory_or_high_load_waits(self):
         self.snapshot.return_value['free_memory_percent'] = 12

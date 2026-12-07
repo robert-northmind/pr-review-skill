@@ -7,7 +7,8 @@ reviews in different worker processes see each other: who holds what, who is
 waiting, and how busy the machine is. A slot is granted only when its kind has
 room, the waiter is first in line for that kind, and the machine has enough free
 memory and CPU headroom. Emulators and simulators already running outside a
-review (your own) count against the limits too.
+review (your own, or one another tool left booted) don't take a slot: they show
+up in the free memory and load checks, and a refusal names them.
 
 Dead holders and waiters are dropped by their process id, so a crashed review
 never keeps a slot.
@@ -89,6 +90,17 @@ def free_memory_percent():
     return int(match.group(1)) if match else None
 
 
+def booted_simulators():
+    """Names of booted iPhone and iPad simulators; a paired watch is not a second device."""
+    try:
+        devices = json.loads(output(['/usr/bin/xcrun', 'simctl', 'list', 'devices', 'booted', '-j']) or '{}')
+    except ValueError:
+        return []
+    return [device.get('name') or device.get('udid') or 'a simulator'
+            for runtime, entries in (devices.get('devices') or {}).items() if '.iOS-' in runtime
+            for device in entries or [] if device.get('state') == 'Booted']
+
+
 def machine():
     """What the Mac is doing now, including devices started outside any review."""
     try:
@@ -97,9 +109,10 @@ def machine():
         load = None
     cpus = os.cpu_count() or 1
     emulators = len(re.findall(r'qemu-system', output(['/bin/ps', '-axo', 'comm'])))
-    simulators = output(['/usr/bin/xcrun', 'simctl', 'list', 'devices', 'booted']).count('(Booted)')
+    simulators = booted_simulators()
     return {'free_memory_percent': free_memory_percent(), 'load': load, 'cpus': cpus,
-            'running': {'android-emulator': emulators, 'ios-simulator': simulators}}
+            'running': {'android-emulator': emulators, 'ios-simulator': len(simulators)},
+            'simulators': simulators}
 
 
 @contextmanager
@@ -135,26 +148,37 @@ def refusal(kind, entry, state, snapshot, config):
     ahead = [w for w in state['waiters'] if w['kind'] == kind and w['since'] < entry['since']]
     if ahead:
         return f'{len(ahead)} review(s) ahead in line for {LABELS[kind]}'
-    # Devices you started yourself also take memory; count them.
-    outside = max(0, snapshot['running'].get(kind, 0) - len(same)) if kind in HEAVY else 0
-    if len(same) + outside >= config[kind]:
-        users = ', '.join(describe(h) for h in same) or 'one started outside the reviews'
-        return f'{LABELS[kind]} is in use ({users})'
+    # Only devices reviews started take slots. Ones started outside the reviews
+    # can sit idle for days, so they count through the memory and load checks.
+    if len(same) >= config[kind]:
+        return f'{LABELS[kind]} is in use ({", ".join(describe(h) for h in same)})'
     if kind in HEAVY:
         heavy = [h for h in holders if h['kind'] in HEAVY]
-        outside_heavy = sum(max(0, snapshot['running'].get(k, 0) - len([h for h in heavy if h['kind'] == k]))
-                            for k in HEAVY)
-        if len(heavy) + outside_heavy >= config['heavy_devices']:
-            users = ', '.join(f'{describe(h)} ({h["kind"]})' for h in heavy) or 'a device started outside the reviews'
+        if len(heavy) >= config['heavy_devices']:
+            users = ', '.join(f'{describe(h)} ({h["kind"]})' for h in heavy)
             return f'only {config["heavy_devices"]} emulator or simulator at a time; in use by {users}'
     group = 'heavy' if kind in HEAVY else 'browser'
     memory, floor = snapshot['free_memory_percent'], config['min_free_memory_percent'][group]
     if memory is not None and memory < floor:
-        return f'only {memory}% memory free (needs {floor}%)'
+        return f'only {memory}% memory free (needs {floor}%){outside_devices(state, snapshot)}'
     load, ceiling = snapshot['load'], config['max_load_per_cpu'][group] * snapshot['cpus']
     if load is not None and load > ceiling:
-        return f'CPU load {load} on {snapshot["cpus"]} cores (limit {ceiling:g})'
+        return f'CPU load {load} on {snapshot["cpus"]} cores (limit {ceiling:g}){outside_devices(state, snapshot)}'
     return None
+
+
+def outside_devices(state, snapshot):
+    """A hint naming devices no review holds, which may be what keeps the Mac busy."""
+    held = {kind: len([h for h in state['holders'] if h['kind'] == kind]) for kind in HEAVY}
+    parts = []
+    simulators = max(0, snapshot['running'].get('ios-simulator', 0) - held['ios-simulator'])
+    if simulators:
+        names = ', '.join(snapshot.get('simulators') or []) or f'{simulators} simulator(s)'
+        parts.append(f'booted iOS simulators: {names} (shut down with `xcrun simctl shutdown <name>`)')
+    emulators = max(0, snapshot['running'].get('android-emulator', 0) - held['android-emulator'])
+    if emulators:
+        parts.append(f'{emulators} Android emulator(s)')
+    return f'; also running outside the reviews: {"; ".join(parts)}' if parts else ''
 
 
 def try_acquire(kind, run_id, label, pid, waiter_id):

@@ -188,6 +188,7 @@ Match the shape to the change:
 | UI flow | Screens in order as boxes, flag on/off as two rows |
 | refactor | Old → new mapping table, or a box diagram if responsibilities moved |
 | api | Before/after `compare` plus a compatibility table per caller type |
+| size limits, truncation, buffers, large input | The data itself as one strip in its real order (header, then each section), widths in proportion to real sizes, the limit as a line at its true position, the lost part hatched and the part that matters marked. Before and after are the same strip; only the cut and the outcome differ |
 
 Drawing rules:
 
@@ -201,6 +202,16 @@ Drawing rules:
   `dg-box-good`, `dg-box-hot` for the part this PR changes) and say it in
   words too (“same value on every signal”, “crash sent with relaunch attrs”).
 - Mark values you computed for the picture as illustrative in the caption.
+  When the review later measures them (a runtime probe, an app run), replace
+  them with the measured values and say where they came from (“547,546-byte
+  tombstone on a Pixel 9 emulator, Android 17”).
+- When the problem lives in the data (a file, payload, buffer or queue), draw
+  the data, not boxes about it. An anatomy bar of what the input holds, with
+  the parts the code actually needs marked, explains why it is big or slow.
+- For behavior that runs as a sequence, a `compare` with an ordered `list` per pane
+  (before and after) with the same steps reads faster than prose. Mark the
+  failing step on each side and quote the real log line or error at that step,
+  so a reader can match it to their own logs.
 - Do not add a second picture of the same thing. A cases grid next to the
   mechanism is fine when it adds rows the drawing cannot show (off paths,
   each finding's case).
