@@ -21,6 +21,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -193,6 +194,30 @@ def validate(run_id, request):
     return kind, name, command, timeout, workspace
 
 
+# `simctl launch --console` or `--console-pty` (with any value) attaches to the
+# app and only returns when it exits, so the journey hangs until its timeout
+# while holding the simulator.
+ATTACHED_LAUNCH = re.compile(r'simctl\s+launch\b[^\n;|&]*--console(?:-pty)?\b')
+SCRIPT_BYTES = 256 * 1024
+
+
+def attached_launch(command):
+    """The first command or script line that launches an app with its console attached."""
+    texts = [' '.join(command)]
+    for part in command:
+        path = Path(part).expanduser()
+        try:
+            if path.is_file() and path.stat().st_size <= SCRIPT_BYTES:
+                texts.append(path.read_text(errors='replace'))
+        except OSError:
+            continue
+    for text in texts:
+        for line in text.splitlines():
+            if not line.lstrip().startswith('#') and ATTACHED_LAUNCH.search(line):
+                return line.strip()
+    return None
+
+
 def run(run_id, request, report=None):
     """Validate, take a device slot, run the journey on the host and clean up."""
     report = report or (lambda text: None)
@@ -200,6 +225,12 @@ def run(run_id, request, report=None):
         kind, name, command, timeout, workspace = validate(run_id, request)
     except (ValueError, tracker.TrackerError) as error:
         return {'ok': False, 'status': 'refused', 'error': str(error)}
+    line = attached_launch(command)
+    if line:
+        return {'ok': False, 'status': 'refused',
+                'error': f'`{line}` waits for the app to exit and would hold the simulator until the timeout. '
+                         'Launch with plain `xcrun simctl launch <udid> <bundle-id>` and read logs with a '
+                         'bounded `xcrun simctl spawn <udid> log show`.'}
     repo = repository(run_id)
     if not sandbox.host_execution_allowed(repo, sandbox.trusted_host_repositories()):
         return {'ok': False, 'status': 'blocked',
