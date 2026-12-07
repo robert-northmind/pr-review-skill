@@ -154,6 +154,19 @@ class AppRun(DeviceSlots):
             result = ar.run(self.run, self.body(workspace=str(workspace)))
             self.assertEqual(result['status'], 'refused', workspace)
 
+    def test_launch_with_the_console_attached_is_refused_before_taking_a_device(self):
+        # Attaching the console blocks until the app exits, holding the simulator until the timeout.
+        for line in ('xcrun simctl launch --console-pty=false "$U" com.example.App',
+                     'xcrun simctl launch --console $U com.example.App 2>&1 | tee log'):
+            self.script.write_text(f'#!/bin/sh\n# simctl launch --console in a comment is fine\n{line}\n')
+            result = ar.run(self.run, self.body(kind='ios-simulator'))
+            self.assertEqual(result['status'], 'refused', line)
+            self.assertIn('simctl launch <udid> <bundle-id>', result['error'])
+            self.assertEqual(ds.status()['holders'], [])
+        self.script.write_text('#!/bin/sh\nxcrun simctl launch "$U" com.example.App\nxcrun simctl spawn "$U" log show --console\n')
+        self.assertIsNone(ar.attached_launch(['/bin/sh', str(self.script)]))
+        self.assertTrue(ar.attached_launch(['xcrun', 'simctl', 'launch', '--console-pty', 'booted', 'x']))
+
     def test_device_is_stopped_and_slot_released_when_the_journey_fails(self):
         stopped = []
         self.script.write_text('#!/bin/sh\nexit 3\n')

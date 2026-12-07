@@ -268,7 +268,11 @@ disposable copy under the run's checkout folder. The script gets:
 Keep everything in one script: the helper stops the emulator or simulator
 when the script exits, so a separate boot request would leave nothing running
 for the next one. Bound each wait in the script, and make failures print what
-screen was reached.
+screen was reached. Never run a step that waits for the app to
+exit, such as `xcrun simctl launch` with `--console` or `--console-pty` (any
+value): it blocks until the script's timeout while holding the device. Launch
+with plain `xcrun simctl launch <udid> <bundle-id>` and read logs with
+`xcrun simctl spawn <udid> log stream` or `log show` under a bounded wait.
 
 ### Share the Mac with other reviews
 
