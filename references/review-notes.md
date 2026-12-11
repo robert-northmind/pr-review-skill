@@ -111,7 +111,10 @@ overall assessment, material blockers and validation summary outside all
 finding disclosures so the recommendation is always visible.
 
 Put severity or Optional/Needs confirmation, disposition and evidence status on
-one bold metadata line, followed by the placement link, as in the example.
+one bold metadata line, followed by the placement link, as in the example. A
+finding with several instances of the same mistake puts the clearest one first
+(the inline comment attaches there) and may add the others as further links
+on that line.
 Do not spread them over several labelled paragraphs before the explanation.
 
 Findings start collapsed. Each opens independently; opening another must not
