@@ -73,6 +73,10 @@ the tracking reference for the optional progress flags.
 
 ## Resolve the review target
 
+If the run directory contains `replay-context.json`, this is an evaluation
+replay of an old PR: read [Historical replay](references/replay.md) first. It
+replaces the GitHub steps below.
+
 1. Verify the PR exists and is open or explicitly note its current state.
 2. Collect its verified repository identity, PR number and URL, title, author,
    base branch, base SHA, head SHA, changed files, diff, and CI status.

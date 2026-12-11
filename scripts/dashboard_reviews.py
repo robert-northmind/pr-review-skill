@@ -254,6 +254,10 @@ class ReviewWorker:
 
     def save_discussion(self):
         """Give every reviewer the same PR discussion; the skill falls back to gh if this fails."""
+        if (tracker.run_dir(self.run_id) / 'replay-context.json').exists():
+            # An eval replay froze the discussion at the pinned head; a live read would leak later comments.
+            self.activity.emit('update', 'Using the replay\'s frozen PR discussion.')
+            return
         self.activity.state('running', 'Reading PR discussion…')
         try:
             _, note = self.discussion(self.run_id)

@@ -49,6 +49,39 @@ See [dashboard details](../references/dashboard.md),
 [review-note conventions](../references/review-notes.md), and
 [Git recovery instructions](../RECOVERY.md) for more.
 
+## Measuring reviews against shipped bugs
+
+`scripts/review_eval.py` replays full reviews of old, merged PRs that
+introduced a bug a later PR fixed, and counts how many of those bugs the
+reviews catch. Use it to check that a change to the skill improves reviews
+before shipping it.
+
+Each replay pins the PR's last head, reviews a checkout that holds only
+history up to that head, sees the PR discussion as it was when that head was
+pushed, and runs with GitHub credentials blocked
+([Historical replay](../references/replay.md) tells the reviewer). A Codex
+judge then compares the findings with each known bug and its fix: caught,
+partial or missed. Runs use the live dashboard's review model and effort but
+their own tracker home, so they stay out of the inbox, Reporting and the cost
+ledger, and never post.
+
+```sh
+.venv/bin/python scripts/review_eval.py sample  --batch baseline --size 40
+.venv/bin/python scripts/review_eval.py prepare --batch baseline
+.venv/bin/python scripts/review_eval.py run     --batch baseline --concurrency 3 --budget 450
+.venv/bin/python scripts/review_eval.py status  --batch baseline -v
+.venv/bin/python scripts/review_eval.py score   --batch baseline
+.venv/bin/python scripts/review_eval.py report  --batch baseline
+```
+
+The eval set (`eval-set.json`) and every batch live in
+`~/.local/share/pr-review-eval` (`PR_REVIEW_EVAL_HOME`). They hold
+private-repository text, so keep them out of this repository. A full review
+costs about $10, so a 40-case batch costs about $400. `run` can be started
+again; it launches only cases that have not started. `report` lists runs whose
+commands tried to reach GitHub, which the blocked credentials stopped; check
+them before trusting their verdicts.
+
 ## Commit identity and security checks
 
 Git stores an author's and committer's email in each commit. To use a different
