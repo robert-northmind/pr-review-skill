@@ -78,7 +78,9 @@ The eval set (`eval-set.json`) and every batch live in
 `~/.local/share/pr-review-eval` (`PR_REVIEW_EVAL_HOME`). They hold
 private-repository text, so keep them out of this repository. A full review
 costs about $10, so a 40-case batch costs about $400. `run` can be started
-again; it launches only cases that have not started. `report` lists runs whose
+again; it launches only cases that have not started, and deletes each run's
+checkout once the run ends. Prepared checkouts take up to a few GB each for
+large repositories, so check free disk space before preparing a big batch. `report` lists runs whose
 commands tried to reach GitHub, which the blocked credentials stopped; check
 them before trusting their verdicts.
 

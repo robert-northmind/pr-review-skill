@@ -323,12 +323,23 @@ def command_run(args):
             active.append(cid)
             budget_left -= RUN_ESTIMATE_USD
             print(f'{now()} started {cid} ({run_id})', file=log, flush=True)
+        for cid, status in statuses.items():
+            if status in FINAL:
+                release_checkout(state[cid]['run_id'])
         done = sum(1 for s in statuses.values() if s in FINAL)
         print(f'{now()} active={len(active)} waiting={len(waiting)} done={done} spent=${spent(state):.0f}', file=log, flush=True)
         if not active and (not waiting or budget_left < RUN_ESTIMATE_USD):
             print(f'{now()} finished' + (' (budget reached)' if waiting else ''), file=log, flush=True)
             return
         time.sleep(args.poll)
+
+
+def release_checkout(run_id):
+    """Delete a finished run's checkout: scoring reads only the run directory, and checkouts are large."""
+    import shutil
+    target = tracker.tracker_root() / 'checkouts' / run_id
+    if target.is_dir() and target.parent == tracker.tracker_root() / 'checkouts':
+        shutil.rmtree(target, ignore_errors=True)
 
 
 def command_status(args):
