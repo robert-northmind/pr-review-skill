@@ -5,6 +5,13 @@ request gets its own section, and the pull request shows when it merged. Older
 sections also carry their merge day. Changes that went to `main` without a pull
 request are grouped by day.
 
+## #48 · Measure reviews against shipped bugs, and check sibling paths and repeated mistakes
+
+- Reviews read review rules written for other tools (`REVIEW.md`, `.cursor/BUGBOT.md`, `.cursor/rules/`, Copilot instructions, review checklists) and the templates in folders a PR adds files to, as they were before the PR.
+- When a PR changes behavior in one place, reviews check the sibling paths that need the same change, and a fix applied to only one of them is a finding.
+- Reviews look for other instances of each confirmed mistake and report them together in one comment.
+- `scripts/review_eval.py` replays reviews of old PRs whose bugs were fixed later and reports how many of those bugs the reviews catch, to check a skill change before shipping it.
+
 ## #46 · Refuse iOS app runs that launch the app with its console attached
 
 - Fixed: an iOS app run that launches the app with its console attached (`simctl launch --console` or `--console-pty`) is refused at once with the command to use instead. Before, it waited for the app to exit and held the simulator until the run timed out.
