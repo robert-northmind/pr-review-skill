@@ -290,14 +290,12 @@ def offline_env():
             'GIT_TERMINAL_PROMPT': '0', 'GH_PROMPT_DISABLED': '1'}
 
 
-def spent():
-    ledger = read(tracker.tracker_root() / 'ai-costs.json', {})
-    runs = ledger.get('runs', ledger) if isinstance(ledger, dict) else {}
-    total = 0.0
-    for entry in (runs.values() if isinstance(runs, dict) else runs):
-        if isinstance(entry, dict):
-            total += float(entry.get('usd') or entry.get('total_usd') or 0)
-    return total
+def spent(state=None):
+    """Review cost so far: one batch's runs when its case state is given, else every eval run."""
+    runs = read(tracker.tracker_root() / 'ai-costs.json', {}).get('runs', {})
+    wanted = None if state is None else {s.get('run_id') for key, s in state.items() if key != '_config'}
+    return sum(float(entry.get('usd') or 0) for run_id, entry in runs.items()
+               if isinstance(entry, dict) and (wanted is None or run_id in wanted))
 
 
 def command_run(args):
@@ -315,7 +313,7 @@ def command_run(args):
         active = [cid for cid, status in statuses.items() if status and status not in FINAL]
         waiting = [cid for cid, status in statuses.items() if not status]
         # Running reviews are priced only when they finish, so reserve an estimate for each.
-        budget_left = args.budget - spent() - len(active) * RUN_ESTIMATE_USD
+        budget_left = args.budget - spent(state) - len(active) * RUN_ESTIMATE_USD
         while waiting and len(active) < args.concurrency and budget_left >= RUN_ESTIMATE_USD:
             cid = waiting.pop(0)
             run_id = state[cid]['run_id']
@@ -326,7 +324,7 @@ def command_run(args):
             budget_left -= RUN_ESTIMATE_USD
             print(f'{now()} started {cid} ({run_id})', file=log, flush=True)
         done = sum(1 for s in statuses.values() if s in FINAL)
-        print(f'{now()} active={len(active)} waiting={len(waiting)} done={done} spent=${spent():.0f}', file=log, flush=True)
+        print(f'{now()} active={len(active)} waiting={len(waiting)} done={done} spent=${spent(state):.0f}', file=log, flush=True)
         if not active and (not waiting or budget_left < RUN_ESTIMATE_USD):
             print(f'{now()} finished' + (' (budget reached)' if waiting else ''), file=log, flush=True)
             return
@@ -345,7 +343,7 @@ def command_status(args):
         counts[status] += 1
         if args.verbose:
             print(f'{status:20} {cid}')
-    print(dict(counts), f'spent=${spent():.0f}')
+    print(dict(counts), f'spent=${spent(state):.0f}')
 
 
 # ---------------------------------------------------------------- score
@@ -509,7 +507,7 @@ def command_report(args):
     # Recomputed from the transcripts, so a refined pattern applies to runs scored earlier.
     leaky = [cid for cid, s in scores.items() if leak_check(s['run_id'])['github_attempts']]
     lines = [f'# Eval batch {args.batch}', '', f'Scored PRs: {len(scores)} of {len(sample)}; '
-             f'known bugs scored: {len(rows)}; spent ${spent():.0f} on reviews.', '',
+             f'known bugs scored: {len(rows)}; spent ${spent(read(directory / "cases.json", {})):.0f} on reviews.', '',
              '| Slice | Caught | Partial | Missed | Catch rate (caught + ½ partial) |', '|---|---|---|---|---|']
     for key in sorted(by, key=lambda k: (k != 'all', k)):
         c = by[key]
