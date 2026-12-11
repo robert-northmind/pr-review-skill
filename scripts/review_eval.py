@@ -32,6 +32,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import random
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -314,7 +315,11 @@ def command_run(args):
         waiting = [cid for cid, status in statuses.items() if not status]
         # Running reviews are priced only when they finish, so reserve an estimate for each.
         budget_left = args.budget - spent(state) - len(active) * RUN_ESTIMATE_USD
-        while waiting and len(active) < args.concurrency and budget_left >= RUN_ESTIMATE_USD:
+        # Builds inside reviews can take many GB; a full disk fails every running review at once.
+        free_gb = shutil.disk_usage(tracker.tracker_root()).free / 2**30
+        if waiting and free_gb < args.min_free_gb:
+            print(f'{now()} waiting for disk space: {free_gb:.0f} GB free', file=log, flush=True)
+        while waiting and len(active) < args.concurrency and budget_left >= RUN_ESTIMATE_USD and free_gb >= args.min_free_gb:
             cid = waiting.pop(0)
             run_id = state[cid]['run_id']
             reviews.start(run_id, replay_prompt(sample[cid], run_id), config)
@@ -336,7 +341,6 @@ def command_run(args):
 
 def release_checkout(run_id):
     """Delete a finished run's checkout: scoring reads only the run directory, and checkouts are large."""
-    import shutil
     target = tracker.tracker_root() / 'checkouts' / run_id
     if target.is_dir() and target.parent == tracker.tracker_root() / 'checkouts':
         shutil.rmtree(target, ignore_errors=True)
@@ -561,6 +565,7 @@ def main(argv=None):
     run = commands.add_parser('run'); run.add_argument('--batch', required=True)
     run.add_argument('--concurrency', type=int, default=3); run.add_argument('--budget', type=float, default=450)
     run.add_argument('--poll', type=int, default=60)
+    run.add_argument('--min-free-gb', type=float, default=15, help='launch no review while less disk is free')
     status = commands.add_parser('status'); status.add_argument('--batch', required=True)
     status.add_argument('-v', '--verbose', action='store_true')
     score = commands.add_parser('score'); score.add_argument('--batch', required=True)
