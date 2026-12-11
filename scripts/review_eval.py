@@ -143,8 +143,12 @@ def choose(groups, size, seed):
 
 
 def command_sample(args):
-    cases = read(args.set or EVAL_HOME / 'eval-set.json')
-    picked = choose(group_cases(cases), args.size, args.seed)
+    if args.from_batch:
+        # Re-run another batch's cases, for example to compare a skill change on the same PRs.
+        picked = [case for case in read(batch_dir(args.from_batch) / 'sample.json')['cases']
+                  if re.search(args.only or '', case['id'])]
+    else:
+        picked = choose(group_cases(read(args.set or EVAL_HOME / 'eval-set.json')), args.size, args.seed)
     directory = batch_dir(args.batch)
     if (directory / 'sample.json').exists() and not args.force:
         raise EvalError('This batch already has a sample; pass --force to replace it.')
@@ -542,6 +546,8 @@ def main(argv=None):
     sample = commands.add_parser('sample'); sample.add_argument('--batch', required=True)
     sample.add_argument('--size', type=int, default=40); sample.add_argument('--seed', type=int, default=1)
     sample.add_argument('--set'); sample.add_argument('--force', action='store_true')
+    sample.add_argument('--from-batch', help="copy this batch's cases instead of drawing new ones")
+    sample.add_argument('--only', help='with --from-batch: keep case ids matching this regular expression')
     prepare = commands.add_parser('prepare'); prepare.add_argument('--batch', required=True); prepare.add_argument('--case')
     run = commands.add_parser('run'); run.add_argument('--batch', required=True)
     run.add_argument('--concurrency', type=int, default=3); run.add_argument('--budget', type=float, default=450)
