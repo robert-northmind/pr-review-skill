@@ -5,6 +5,10 @@ request gets its own section, and the pull request shows when it merged. Older
 sections also carry their merge day. Changes that went to `main` without a pull
 request are grouped by day.
 
+## #50 · Offer GPT-6.3 Astra and update runtime dependencies
+
+- Codex presets include `gpt-6.3-astra`, with reasoning up to `ultra`. Codex review now defaults to it instead of GPT-6.2 Astra; saved settings don't change.
+
 ## #49 · Ship the review-these skill with pr-review
 
 - The `review-these` skill now ships in `skills/review-these`: paste text that mentions PRs to start reviews for all of them and get an approvable verdict per PR. Link it into your skills folder to use it (see README, Companion skills).
