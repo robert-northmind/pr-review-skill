@@ -234,6 +234,24 @@ at `~/.pi/agent/skills/my-feedback-voice/SKILL.md`,
 `PR_REVIEW_STYLE_SKILL`. It applies only to copyable comments, summaries and
 replies; the repository's review and safety rules remain authoritative.
 
+### Companion skills
+
+[`skills/`](skills/) holds extra skills that drive the dashboard from an agent chat.
+They need this checkout and a running dashboard.
+
+| Skill | What it does |
+|---|---|
+| [`review-these`](skills/review-these/SKILL.md) | Paste text that mentions PRs (for example a teammate's status update) and type `/review-these`. It starts or updates AI reviews for each PR, moves them to In progress, waits, and reports findings with an approvable verdict per PR. It never posts. |
+
+Agents only discover top-level skill folders, so link each one you want:
+
+```sh
+ln -s ~/.agents/skills/pr-review/skills/review-these ~/.agents/skills/review-these
+ln -s ~/.agents/skills/pr-review/skills/review-these ~/.claude/skills/review-these  # Claude Code
+```
+
+`git pull` in this checkout updates linked skills too.
+
 ## Configuration and data
 
 | Setting | Purpose |

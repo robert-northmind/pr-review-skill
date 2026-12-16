@@ -5,6 +5,10 @@ request gets its own section, and the pull request shows when it merged. Older
 sections also carry their merge day. Changes that went to `main` without a pull
 request are grouped by day.
 
+## <day> · no pull request
+
+- The `review-these` skill now ships in `skills/review-these`: paste text that mentions PRs to start reviews for all of them and get an approvable verdict per PR. Link it into your skills folder to use it (see README, Companion skills).
+
 ## #48 · Measure reviews against shipped bugs, and check sibling paths and repeated mistakes
 
 - Reviews read review rules written for other tools (`REVIEW.md`, `.cursor/BUGBOT.md`, `.cursor/rules/`, Copilot instructions, review checklists) and the templates in folders a PR adds files to, as they were before the PR.
