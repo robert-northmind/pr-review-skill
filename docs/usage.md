@@ -88,6 +88,22 @@ is an adaptive policy, not a guarantee of review quality. See the
 [allocation policy](../references/reviewer-allocation.md).
 Review agents still produce drafts without publishing. In the embedded workspace report or a standalone artifact report, a finding with a verified source or existing thread link can open the trusted workspace and be explicitly posted as a comment or reply through your `gh` login; the comment rail's Draft reply remains copy-only.
 
+## Review several PRs at once
+
+The [`review-these`](../skills/review-these/SKILL.md) companion skill reviews every
+PR mentioned in pasted text, such as a teammate's status update. Link it once
+(see [Companion skills](../README.md#companion-skills)), keep the dashboard
+running, and type `/review-these` followed by the text.
+
+For each PR it starts a new AI review, or updates the last one if new commits
+landed, and moves the PR to **My reviews → In progress**. Merged and closed PRs
+are skipped. It waits for the runs and then reports each PR as mergeable,
+approvable with minor comments, or needs work. The verdict uses the findings,
+CI, merge state and whether the PR is stacked on another one. Each line links
+the PR and its review report. Reviews start with automatic posting off, and the
+skill posts nothing; post findings yourself or ask the agent to post specific
+ones (see [agent control](../references/agent-control.md#findings-and-posting)).
+
 ## Keep track of your reviews
 
 Click **Add to Up next** on a PR or paste its link into **My reviews**. The page
