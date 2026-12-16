@@ -8,6 +8,7 @@ request are grouped by day.
 ## #50 · Offer GPT-6.3 Astra and update runtime dependencies
 
 - Codex presets include `gpt-6.3-astra`, with reasoning up to `ultra`. Codex review now defaults to it instead of GPT-6.2 Astra; saved settings don't change.
+- Review report diagrams render with Mermaid 12 (was 11). Diagram output looks the same; labels and supported diagram kinds don't change.
 
 ## #49 · Ship the review-these skill with pr-review
 
