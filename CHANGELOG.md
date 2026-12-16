@@ -5,7 +5,7 @@ request gets its own section, and the pull request shows when it merged. Older
 sections also carry their merge day. Changes that went to `main` without a pull
 request are grouped by day.
 
-## <day> · no pull request
+## #49 · Ship the review-these skill with pr-review
 
 - The `review-these` skill now ships in `skills/review-these`: paste text that mentions PRs to start reviews for all of them and get an approvable verdict per PR. Link it into your skills folder to use it (see README, Companion skills).
 
