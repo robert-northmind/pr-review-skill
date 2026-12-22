@@ -292,7 +292,7 @@ def cmd_check(client, args):
     if status.get('status') != 'done':
         raise CliError(status.get('message') or 'The check did not finish.')
     result = status['result']
-    lines = [f"Report {result['version']}: Codex and Claude Opus 5.5 checked {len(result['findings'])} draft comment(s)."]
+    lines = [f"Report {result['version']}: Codex and Claude Opus 5.6 checked {len(result['findings'])} draft comment(s)."]
     lines += [f'{name} failed: {text}' for name, text in result['errors'].items()]
     for item in result['findings']:
         lines.append(f"\n### {item['finding']} · {item['title']} — {'both accept' if item['both_accept'] else 'not both accepting'}")
@@ -416,7 +416,7 @@ def cmd_settings(client, args):
     review = ai['review']['profiles'][ai['review']['provider']]
     emit(args, value, '\n'.join([
         f"AI review: {ai['review']['provider']} {review.get('model') or 'default'} {review.get('effort') or ''}".rstrip(),
-        'Auto-post findings (after Codex + Claude Opus 5.5 both accept): ' + (', '.join(value['auto_post_repos']) or 'none'),
+        'Auto-post findings (after Codex + Claude Opus 5.6 both accept): ' + (', '.join(value['auto_post_repos']) or 'none'),
         'No on-behalf footer: ' + (', '.join(value['no_footer_repos']) or 'none (footer everywhere)'),
         'Watched: ' + (', '.join(value['watched_repos']) or 'none')]))
 
@@ -437,7 +437,7 @@ def parser():
     s.add_argument('run', help='run ID or PR'); s.add_argument('--timeout', type=float, default=7200); s.add_argument('--interval', type=float, default=10)
     s = sub.add_parser('findings', help="the current report's findings and draft comments")
     s.add_argument('pr'); s.add_argument('--brief', action='store_true', help='leave out comment text')
-    s = sub.add_parser('check', help='have Codex and Claude Opus 5.5 check the draft comments; posts nothing')
+    s = sub.add_parser('check', help='have Codex and Claude Opus 5.6 check the draft comments; posts nothing')
     s.add_argument('pr'); s.add_argument('--timeout', type=float, default=3000)
     s = sub.add_parser('post', help="post one finding's draft comment (outward-facing)")
     s.add_argument('pr'); s.add_argument('finding', help='finding-N'); s.add_argument('--report', required=True, help='report version from findings')

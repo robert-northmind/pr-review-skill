@@ -21,7 +21,7 @@ reports. Omitting `layout` still selects classic for older inputs.
   "base": "FULL_COMPARISON_BASE_SHA",
   "head": "FULL_REVIEWED_HEAD_SHA",
   "context": "Historical comparison, prepared YYYY-MM-DD. PR state checked separately.",
-  "comment_attribution": {"tool": "Claude Code", "model": "claude-opus-5-5", "person": "Robert"},
+  "comment_attribution": {"tool": "Claude Code", "model": "claude-opus-5-6", "person": "Robert"},
   "sections": [
     {"id": "plain-words", "title": "In plain words", "claim": "In plain words", "blocks": [
       {"type": "paragraph", "text": "Who is affected, what used to happen, what happens now, and the condition that matters."}
@@ -114,7 +114,7 @@ added-line metadata; identify them in the caption.
 
 `comment_attribution` adds one footer line to every draft comment, shown in the
 report and included in the copied Markdown, for example
-`*Posted by Claude Code (claude-opus-5-5) on Robert's behalf.*`. Use your actual
+`*Posted by Claude Code (claude-opus-5-6) on Robert's behalf.*`. Use your actual
 tool and model ID, never a guessed one; omit `model` when it is unknown. `person`
 is the first name of the person the review is for (from `git config user.name`
 unless they say otherwise). Dashboard reviews receive the exact values in the

@@ -5,6 +5,11 @@ request gets its own section, and the pull request shows when it merged. Older
 sections also carry their merge day. Changes that went to `main` without a pull
 request are grouped by day.
 
+## #51 · Offer Claude Opus 5.6
+
+- Claude presets include `claude-opus-5-6`, with reasoning up to `max`. It replaces Opus 5.5 as the preset for Claude reviews; Opus 5.5 stays available and saved settings don't change.
+- Checks before automatic posting, and `prq.py check`, use Claude Opus 5.6 alongside Codex instead of Opus 5.5.
+
 ## #50 · Offer GPT-6.3 Astra and update runtime dependencies
 
 - Codex presets include `gpt-6.3-astra`, with reasoning up to `ultra`. Codex review now defaults to it instead of GPT-6.2 Astra; saved settings don't change.

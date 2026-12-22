@@ -1,7 +1,7 @@
 """Post a finished review's findings for repositories that opted in, after a second check.
 
 A review launched for a repository in Settings → Repositories → Post findings
-automatically records that at launch. When it completes, Codex and Claude Opus 5.5
+automatically records that at launch. When it completes, Codex and Claude Opus 5.6
 each check every draft comment independently against the pinned code and the PR
 discussion. A comment is posted, exactly as checked, only when both accept it.
 Everything else is held for the person with the reasons and any suggested wording.
@@ -29,9 +29,9 @@ import pr_review_tracker as tracker
 
 STATE = 'auto-post.json'
 SETTLED = frozenset({'done', 'held', 'skipped', 'failed'})
-CLAUDE_VERIFIER = {'provider': 'claude', 'model': 'claude-opus-5-5', 'effort': 'high'}
+CLAUDE_VERIFIER = {'provider': 'claude', 'model': 'claude-opus-5-6', 'effort': 'high'}
 VERDICTS = ('accept', 'revise', 'reject')
-LABELS = {'codex': 'Codex', 'claude': 'Claude Opus 5.5'}
+LABELS = {'codex': 'Codex', 'claude': 'Claude Opus 5.6'}
 
 INSTRUCTIONS = '''You check AI code review findings before they are posted publicly, as the
 reviewer's own GitHub comments, on someone else's pull request. Nobody reads your
@@ -339,7 +339,7 @@ def _settle(run_id, findings):
     sent = states.count('posted')
     if all(s == 'posted' for s in states):
         return write(run_id, status='done', findings=findings,
-                     message=f'Posted {sent} finding{"s" if sent != 1 else ""} after Codex and Claude Opus 5.5 accepted them.')
+                     message=f'Posted {sent} finding{"s" if sent != 1 else ""} after Codex and Claude Opus 5.6 accepted them.')
     held = len(states) - sent
     return write(run_id, status='held', findings=findings,
                  message=f'Posted {sent} of {len(states)} findings; {held} held for you.')
@@ -452,7 +452,7 @@ def process(run_id, verifier=verify):
                 for f in candidates}
     state = write(run_id, status='verifying', version=artifact['version'], revision=comparison['revision'],
                   base_branch=comparison.get('baseBranch'), findings=findings,
-                  message=f'Codex and Claude Opus 5.5 are checking {len(candidates)} draft comment{"s" if len(candidates) != 1 else ""}…')
+                  message=f'Codex and Claude Opus 5.6 are checking {len(candidates)} draft comment{"s" if len(candidates) != 1 else ""}…')
     try:
         existing = discussion(url, head=comparison['head'], viewer=login)
     except ValueError as error:

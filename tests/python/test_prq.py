@@ -69,7 +69,7 @@ class CLI(test_dashboard.Isolated):
         self.cli('settings', 'auto-post', 'add', 'example/repo')
         code, output = self.cli('settings', 'no-footer', 'add', 'example/*')
         self.assertEqual(code, 0)
-        self.assertIn('Auto-post findings (after Codex + Claude Opus 5.5 both accept): example/repo', output)
+        self.assertIn('Auto-post findings (after Codex + Claude Opus 5.6 both accept): example/repo', output)
         self.assertIn('No on-behalf footer: example/*', output)
         self.assertEqual(d.load_config()['auto_post_repos'], ['example/repo'])
         self.cli('settings', 'auto-post', 'remove', 'example/repo')
@@ -85,14 +85,14 @@ class CLI(test_dashboard.Isolated):
     def test_check_asks_the_dashboard_and_waits_for_its_result(self):
         import auto_post
         result = {'version': 'v1', 'errors': {}, 'findings': [{'finding': 'finding-1', 'title': 'Retry', 'both_accept': False,
-                  'checks': {'Codex': {'verdict': 'accept', 'reason': 'ok'}, 'Claude Opus 5.5': {'verdict': 'revise', 'reason': 'wording',
+                  'checks': {'Codex': {'verdict': 'accept', 'reason': 'ok'}, 'Claude Opus 5.6': {'verdict': 'revise', 'reason': 'wording',
                              'suggested_body': 'Better'}}}]}
         with patch.object(auto_post, 'start_check', return_value={'started': True}) as start, \
                 patch.object(auto_post, 'check_status', return_value={'status': 'done', 'result': result}):
             code, output = self.cli('check', 'example/repo#1')
         self.assertEqual(code, 0)
         start.assert_called_once_with(test_dashboard.URL)
-        self.assertIn('Claude Opus 5.5: revise. wording', output)
+        self.assertIn('Claude Opus 5.6: revise. wording', output)
         self.assertIn('Better', output)
 
     def test_errors_are_reported_without_a_traceback(self):
