@@ -51,7 +51,7 @@ refuses if a newer report replaced it.
 
 Posting is outward-facing. Post only findings the user asked you to post, after
 showing them the text. When the user wants the findings checked first, run
-`prq.py check PR`: Codex and Claude Opus 5.5 each check every unposted draft
+`prq.py check PR`: Codex and Claude Opus 5.6 each check every unposted draft
 against the code and the whole PR discussion, exactly as automatic posting does,
 and report accept, revise or reject with a reason and any suggested text. Add
 your own read of the code where they disagree, then let the user decide. If the wording should change, write the new text to a file, show it,
@@ -74,7 +74,7 @@ then on posts its findings when it completes:
    still be open, not yours, at the reviewed head, this report must be the
    current one, and `gh` must still be logged in as the account the review
    started with. Otherwise nothing is posted and the reason is recorded.
-2. Codex (the AI review's Codex model) and Claude Opus 5.5 each check every
+2. Codex (the AI review's Codex model) and Claude Opus 5.6 each check every
    draft comment independently, read-only, against the pinned code and the PR
    discussion, without web access. Each answers accept, revise or reject.
 3. A comment is posted exactly as checked, at the place that was checked, only

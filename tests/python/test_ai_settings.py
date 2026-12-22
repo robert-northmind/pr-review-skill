@@ -18,6 +18,15 @@ class Settings(Isolated):
         self.assertEqual(a.selected('triage',settings)['provider'],'openai')
         self.assertEqual(d.config_path().read_text(),before)
 
+    def test_current_opus_is_offered_and_the_previous_one_still_saves(self):
+        settings=a.load();settings['review']['provider']='claude'
+        for model,effort in (('claude-opus-5-6','max'),('claude-opus-5-5','high')):
+            settings['review']['profiles']['claude']={'model':model,'effort':effort}
+            a.save(settings)
+            self.assertEqual(a.selected('review'),{'provider':'claude','model':model,'effort':effort})
+        self.assertEqual(a.DEFAULTS['review']['claude']['model'],'claude-opus-5-6')
+        self.assertEqual(__import__('auto_post').CLAUDE_VERIFIER['model'],'claude-opus-5-6')
+
     def test_mixed_providers_and_profile_memory(self):
         settings=a.load();settings['triage']['provider']='claude';settings['chat']['provider']='claude'
         a.save(settings,a.revision(a.load()))

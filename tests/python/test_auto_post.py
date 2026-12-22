@@ -226,7 +226,7 @@ class Process(Base):
         self.assertEqual(state['status'], 'held')
         self.assertEqual(state['findings']['finding-1']['state'], 'posted')
         self.assertEqual(state['findings']['finding-2']['state'], 'held')
-        self.assertIn('Claude Opus 5.5: revise', state['findings']['finding-2']['reason'])
+        self.assertIn('Claude Opus 5.6: revise', state['findings']['finding-2']['reason'])
         self.assertEqual(self.sent, ['Draft 1\n\n' + FOOTER])
         self.assertEqual(state['message'], 'Posted 1 of 2 findings; 1 held for you.')
         # Settled runs are never processed again.
@@ -503,7 +503,7 @@ class Process(Base):
         result = auto_post.check(URL, self.verifier({'codex': {}, 'claude': {'finding-2': 'reject'}}))
         self.assertEqual(result['version'], 'v1')
         self.assertEqual([f['both_accept'] for f in result['findings']], [True, False])
-        self.assertEqual(result['findings'][1]['checks']['Claude Opus 5.5']['verdict'], 'reject')
+        self.assertEqual(result['findings'][1]['checks']['Claude Opus 5.6']['verdict'], 'reject')
         self.assertEqual(self.sent, [])
         self.assertEqual(auto_post.read(RUN), {})
 

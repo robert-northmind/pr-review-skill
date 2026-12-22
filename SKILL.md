@@ -66,7 +66,7 @@ the tracking reference for the optional progress flags.
   open that workspace but do not receive dashboard API access. It must revalidate
   the pinned revision and target first. The one automatic exception is the
   dashboard's own auto-post for repositories the user listed in Settings: it posts
-  only drafts that separate Codex and Claude Opus 5.5 checks both accept, through
+  only drafts that separate Codex and Claude Opus 5.6 checks both accept, through
   the same revalidated path (see [Agent control](references/agent-control.md)).
 - Store no credentials, tokens, environment variables, PR source, or sensitive
   command output in either registry.
